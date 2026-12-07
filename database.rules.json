@@ -1,0 +1,11 @@
+{
+  "rules": {
+    "ballots": {
+      ".read": true,
+      "$deviceId": {
+        ".write": "!data.exists()",
+        ".validate": "newData.hasChildren(['createdAt', 'votes']) && newData.child('createdAt').isNumber() && newData.child('votes').hasChildren()"
+      }
+    }
+  }
+}

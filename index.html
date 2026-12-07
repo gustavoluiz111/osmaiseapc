@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Os Mais EAPC 2026 • Votação Oficial</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="ghostFibersBg" class="ghost-fibers-container" aria-hidden="true">
+    <canvas class="ghost-fibers-canvas"></canvas>
+  </div>
+
+  <canvas id="confettiCanvas" class="confetti-canvas" aria-hidden="true"></canvas>
+
+  <header class="hero">
+    <button
+      id="adminCornerBtn"
+      class="admin-corner-btn"
+      title="Acesso Admin"
+      aria-label="Acesso administrativo"
+    >
+      ⚙
+    </button>
+    <div class="container hero-inner">
+      <div class="hero-badge">
+        <span class="sparkle">✦</span>
+        <span>Edição de Formatura • 1 Voto por Dispositivo</span>
+        <span class="sparkle">✦</span>
+      </div>
+
+      <h1 id="eventTitle" class="hero-title">Os Mais EAPC • 2026</h1>
+      <p id="eventSubtitle" class="hero-subtitle">
+        Escolha os destaques da turma nas 56 categorias oficiais
+      </p>
+
+      <div class="status-row">
+        <div id="deviceStatusPill" class="status-pill loading">
+          <span class="status-dot"></span>
+          <span id="deviceStatusText">Verificando dispositivo...</span>
+        </div>
+        <div id="dbModePill" class="status-pill mode-pill">
+          <span id="dbModeText">Conectando...</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <div id="demoBanner" class="demo-banner hidden">
+      <div class="demo-banner-icon">⚙️</div>
+      <div class="demo-banner-body">
+        <strong>Modo Demonstração Local ativo</strong>
+        <span>
+          O <code>firebaseConfig</code> em <code>firebase-config.js</code> ainda está com os valores de exemplo.
+          Enquanto você prepara o RTDB, os votos são salvos localmente no navegador para você testar tudo!
+        </span>
+      </div>
+    </div>
+
+    <!-- SEÇÃO: VOTAÇÃO -->
+    <section id="voteSection" class="view-section active" role="tabpanel">
+      <!-- Estado de carregamento inicial -->
+      <div id="voteLoadingState" class="state-card">
+        <div class="spinner"></div>
+        <h2>Preparando sua cédula de votação...</h2>
+        <p>Verificando dispositivo e carregando as 56 categorias.</p>
+      </div>
+
+      <!-- Estado de erro de conexão -->
+      <div id="deviceErrorState" class="state-card hidden">
+        <div class="state-icon">🛡️</div>
+        <h2>Não foi possível conectar ao banco de votos</h2>
+        <p id="deviceErrorMessage">
+          Verifique sua conexão com a internet e tente novamente.
+        </p>
+        <button id="retryDeviceBtn" class="btn btn-gold">Tentar novamente</button>
+      </div>
+
+      <!-- Estado: Dispositivo já votou -->
+      <div id="alreadyVotedState" class="voted-card hidden">
+        <div class="voted-crown">👑</div>
+        <h2>Voto já registrado!</h2>
+        <p id="alreadyVotedSubtitle" class="voted-subtitle">
+          Já recebemos a votação deste dispositivo. Obrigado por participar de Os Mais EAPC!
+        </p>
+        <div class="voted-meta">
+          <span id="votedTimestampChip" class="meta-chip"></span>
+          <span id="votedCountChip" class="meta-chip"></span>
+        </div>
+
+        <div class="voted-actions">
+          <button id="toggleMyBallotBtn" class="btn btn-gold">
+            📋 Ver minhas escolhas
+          </button>
+        </div>
+
+        <div id="myBallotSummary" class="my-ballot-summary hidden"></div>
+      </div>
+
+      <!-- Cédula de Votação -->
+      <div id="ballotWorkspace" class="hidden">
+        <div class="sticky-toolbar">
+          <div class="toolbar-top">
+            <div class="progress-block">
+              <div class="progress-labels">
+                <span class="progress-title">Seu progresso</span>
+                <span id="progressCountText" class="progress-count">0 / 56</span>
+              </div>
+              <div class="progress-track">
+                <div id="progressBarFill" class="progress-fill" style="width: 0%"></div>
+              </div>
+            </div>
+
+            <button id="submitTopBtn" class="btn btn-gold submit-cta">
+              <span>✨</span> Enviar Voto
+            </button>
+          </div>
+
+          <div class="toolbar-filters">
+            <div class="search-box">
+              <span class="search-icon">🔍</span>
+              <input
+                id="categorySearchInput"
+                type="search"
+                placeholder="Buscar categoria (ex: atrasado, prova, festa)..."
+                autocomplete="off"
+              />
+            </div>
+
+            <div class="filter-pills" role="group" aria-label="Filtrar categorias">
+              <button class="filter-pill active" data-filter="all">Todas (56)</button>
+              <button class="filter-pill" data-filter="pending">Faltam (<span id="pendingCountNum">56</span>)</button>
+              <button class="filter-pill" data-filter="voted">Votadas (<span id="votedCountNum">0</span>)</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="categoriesGrid" class="categories-grid"></div>
+
+        <div id="emptyFilterState" class="state-card hidden">
+          <div class="state-icon">🔎</div>
+          <h3>Nenhuma categoria encontrada</h3>
+          <p>Tente outro termo de busca ou volte para "Todas".</p>
+        </div>
+
+        <div class="bottom-submit-panel">
+          <div class="bottom-submit-info">
+            <h3>Pronto para finalizar?</h3>
+            <p id="bottomSubmitSummary">
+              Você selecionou <strong>0 de 56</strong> categorias. Cada dispositivo pode enviar apenas 1 vez.
+            </p>
+          </div>
+          <div class="bottom-submit-actions">
+            <button id="clearDraftBtn" class="btn btn-ghost">Limpar rascunho</button>
+            <button id="submitBottomBtn" class="btn btn-gold btn-lg">
+              <span>🏆</span> Finalizar e Enviar Voto
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SEÇÃO: APURAÇÃO / ADMIN -->
+    <section id="resultsSection" class="view-section hidden" role="tabpanel">
+      <div id="resultsLockCard" class="state-card hidden">
+        <div class="state-icon">🔒</div>
+        <h2>Área Exclusiva do Admin</h2>
+        <p>A apuração dos votos é visível apenas para o organizador. Digite a senha de admin para acessar.</p>
+        <form id="unlockResultsForm" class="pin-form">
+          <input
+            id="adminPinInput"
+            type="password"
+            placeholder="Senha do administrador"
+            autocomplete="current-password"
+            required
+          />
+          <button type="submit" class="btn btn-gold">Entrar</button>
+        </form>
+        <p id="pinErrorMsg" class="error-text hidden">Senha incorreta. Tente novamente.</p>
+        <div style="margin-top: 1.1rem;">
+          <button id="backToVoteFromLockBtn" type="button" class="btn btn-ghost">← Voltar à votação</button>
+        </div>
+      </div>
+
+      <div id="resultsDashboard" class="hidden">
+        <div class="results-header-cards">
+          <div class="stat-card">
+            <span class="stat-label">Votos Registrados (Dispositivos)</span>
+            <strong id="statTotalBallots" class="stat-value">0</strong>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Categorias com Votos</span>
+            <strong id="statVotedCategories" class="stat-value">0 / 56</strong>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Certificados Garantidos</span>
+            <strong id="statWinnersCount" class="stat-value">39 / 39</strong>
+          </div>
+        </div>
+
+        <div class="results-toolbar">
+          <div class="subtabs">
+            <button id="subtabCategoriesBtn" class="subtab-btn active">
+              🏆 Por Categoria (56)
+            </button>
+            <button id="subtabStudentsBtn" class="subtab-btn">
+              🎓 Por Aluno (Certificados)
+            </button>
+          </div>
+
+          <div class="results-actions">
+            <div class="search-box small">
+              <span class="search-icon">🔍</span>
+              <input
+                id="resultsSearchInput"
+                type="search"
+                placeholder="Filtrar resultados..."
+                autocomplete="off"
+              />
+            </div>
+            <button id="exportCsvBtn" class="btn btn-pink-outline" title="Baixar tabela para certificados">
+              📄 Exportar CSV
+            </button>
+            <button id="exportJsonBtn" class="btn btn-ghost" title="Baixar JSON bruto">
+              📦 JSON
+            </button>
+            <button id="lockAdminBtn" class="btn btn-ghost" title="Bloquear painel do admin">
+              🔒 Sair
+            </button>
+            <button id="backToVoteFromDashBtn" class="btn btn-ghost" title="Voltar para a votação">
+              ← Votação
+            </button>
+          </div>
+        </div>
+
+        <div id="certificatesToolbar" class="cert-toolbar hidden">
+          <div class="cert-toolbar-info">
+            <h3>🎓 Gerador de Certificados (Modelo Oficial)</h3>
+            <p>
+              Todos os <strong>39 alunos</strong> recebem no mínimo <strong>1 certificado</strong>; quem teve mais votos em várias categorias também acumula os extras. Clique em qualquer prêmio abaixo para abrir ou baixe todos de uma vez!
+            </p>
+          </div>
+          <div class="cert-toolbar-actions">
+            <label class="cert-phrase-label">
+              <span>Texto:</span>
+              <input id="certPhraseInput" type="text" value="ganhou com ressalva" />
+            </label>
+            <button id="downloadAllCertsZipBtn" class="btn btn-gold">
+              📦 Baixar Todos (.ZIP)
+            </button>
+            <button id="printAllCertsBtn" class="btn btn-pink-outline">
+              🖨️ Imprimir / PDF (56)
+            </button>
+            <button id="openCustomCertBtn" class="btn btn-ghost">
+              ➕ Avulso
+            </button>
+          </div>
+        </div>
+
+        <div id="resultsCategoriesGrid" class="results-grid"></div>
+        <div id="resultsStudentsGrid" class="students-awards-grid hidden"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>Os Mais EAPC 2026 • 56 Categorias • 39 Alunos • 1 voto por dispositivo</p>
+    </div>
+  </footer>
+
+  <!-- MODAL: SELETOR DE ALUNO -->
+  <div id="studentPickerModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="pickerCategoryTitle">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div class="picker-heading">
+          <span id="pickerCategoryBadge" class="picker-cat-badge">#01</span>
+          <div>
+            <span class="picker-eyebrow">Votando na categoria</span>
+            <h2 id="pickerCategoryTitle" class="picker-title">Turista</h2>
+          </div>
+        </div>
+        <button id="closePickerBtn" class="icon-close-btn" aria-label="Fechar seletor">✕</button>
+      </div>
+
+      <div class="picker-controls">
+        <div class="search-box">
+          <span class="search-icon">🔍</span>
+          <input
+            id="studentSearchInput"
+            type="search"
+            placeholder="Digite o nome do colega..."
+            autocomplete="off"
+          />
+        </div>
+        <label class="auto-advance-toggle">
+          <input id="autoAdvanceCheckbox" type="checkbox" checked />
+          <span>Ir para próxima categoria automaticamente</span>
+        </label>
+      </div>
+
+      <div id="studentListGrid" class="student-list-grid"></div>
+
+      <div class="modal-footer">
+        <button id="clearCategoryChoiceBtn" class="btn btn-ghost">Remover escolha</button>
+        <button id="donePickerBtn" class="btn btn-gold">Concluir</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: CONFIRMAÇÃO DE ENVIO -->
+  <div id="confirmSubmitModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="modal-dialog">
+      <div class="confirm-icon">🏆</div>
+      <h2 id="confirmTitle">Confirmar envio do voto?</h2>
+      <p id="confirmBody" class="confirm-body">
+        Você preencheu <strong>0 de 56</strong> categorias.
+      </p>
+      <div id="confirmWarningBox" class="confirm-warning hidden"></div>
+      <p class="confirm-rule-note">
+        ⚠️ Após confirmar, seu voto será gravado e <strong>não poderá ser alterado</strong> neste dispositivo.
+      </p>
+      <div id="submitErrorMsg" class="error-text hidden"></div>
+      <div class="modal-dialog-actions">
+        <button id="cancelConfirmBtn" class="btn btn-ghost">Voltar e revisar</button>
+        <button id="confirmSendBtn" class="btn btn-gold">
+          ✨ Confirmar e Enviar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: PREVIEW & GERADOR DE CERTIFICADO -->
+  <div id="certificateModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="certModalTitle">
+    <div class="modal-sheet modal-cert">
+      <div class="modal-header">
+        <div class="picker-heading">
+          <span class="picker-cat-badge">🎓</span>
+          <div>
+            <span class="picker-eyebrow">Certificado Oficial</span>
+            <h2 id="certModalTitle" class="picker-title">Pré-visualização</h2>
+          </div>
+        </div>
+        <button id="closeCertModalBtn" class="icon-close-btn" aria-label="Fechar">✕</button>
+      </div>
+
+      <div class="cert-controls">
+        <label class="cert-field">
+          <span>Aluno(a)</span>
+          <select id="certStudentSelect"></select>
+        </label>
+        <label class="cert-field">
+          <span>Categoria / Prêmio</span>
+          <input id="certCategoryInput" type="text" list="certCategoriesDatalist" placeholder="Ex: Mais atrasado" />
+          <datalist id="certCategoriesDatalist"></datalist>
+        </label>
+        <label class="cert-field">
+          <span>Complemento</span>
+          <input id="certModalPhraseInput" type="text" value="ganhou com ressalva" />
+        </label>
+      </div>
+
+      <div class="cert-preview-wrap">
+        <canvas id="certPreviewCanvas" class="cert-preview-canvas"></canvas>
+      </div>
+
+      <div class="modal-footer">
+        <button id="closeCertModalFooterBtn" class="btn btn-ghost">Fechar</button>
+        <button id="downloadSingleCertBtn" class="btn btn-gold">
+          ⬇️ Baixar PNG (Alta Resolução)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
