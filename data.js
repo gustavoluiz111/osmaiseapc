@@ -37,7 +37,9 @@ export const STUDENTS = [
   { id: "aluno_36", name: "RAYLANDER KELLYSON DA SILVA" },
   { id: "aluno_37", name: "RUAN VINICIUS MENDES DA SILVA" },
   { id: "aluno_38", name: "SAMYRA CAVALCANTI DO NASCIMENTO MELO" },
-  { id: "aluno_39", name: "THAYSE MILENA SANTANA DE OLIVEIRA" }
+  { id: "aluno_39", name: "THAYSE MILENA SANTANA DE OLIVEIRA" },
+  { id: "aluno_40", name: "LUCAS ARAUJO" },
+  { id: "aluno_41", name: "ALVARO ARAUJO" }
 ];
 
 export const CATEGORIES = [
